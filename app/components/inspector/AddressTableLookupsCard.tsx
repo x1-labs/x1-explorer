@@ -28,7 +28,8 @@ export function AddressTableLookupsCard({ message }: { message: VersionedMessage
         });
     }, [message]);
 
-    if (message.version === 'legacy') return null;
+    // Only version 0 has address table lookups.
+    if (message.version !== 0) return null;
 
     return (
         <div className="card">

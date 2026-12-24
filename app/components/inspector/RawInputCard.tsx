@@ -1,4 +1,5 @@
 import { VersionedMessage } from '@solana/web3.js';
+import { hasV1Prefix, splitV1Transaction } from '@utils/transaction-v1';
 import base58 from 'bs58';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React from 'react';
@@ -16,11 +17,21 @@ function getMessageDataFromBytes(bytes: Uint8Array): {
     };
 }
 
-function getTransactionDataFromUserSuppliedBytes(bytes: Uint8Array): {
+export function getTransactionDataFromUserSuppliedBytes(bytes: Uint8Array): {
     message: VersionedMessage;
     rawMessage: Uint8Array;
     signatures?: string[];
 } {
+    if (hasV1Prefix(bytes)) {
+        try {
+            // A message must end at its last byte, so this fails if signatures follow it.
+            return getMessageDataFromBytes(bytes);
+        } catch {
+            const { rawMessage, signatures } = splitV1Transaction(bytes);
+            return { ...getMessageDataFromBytes(rawMessage), signatures: signatures.map(s => base58.encode(s)) };
+        }
+    }
+
     /**
      * Step 1: Try to parse the bytes as a *transaction* first (ie. with signatures at the front)
      */

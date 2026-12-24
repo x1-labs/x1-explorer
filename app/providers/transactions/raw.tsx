@@ -5,12 +5,14 @@ import { ActionType, FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { Connection, DecompileArgs, TransactionMessage, TransactionSignature, VersionedMessage } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
+import { splitV1Transaction } from '@utils/transaction-v1';
 import React from 'react';
 
 export interface Details {
     raw?: {
         transaction: TransactionMessage;
         message: VersionedMessage;
+        rawMessage: Uint8Array;
         signatures: string[];
     } | null;
 }
@@ -47,11 +49,30 @@ export function useRawTransactionDetails(signature: TransactionSignature): Cache
     return context.entries[signature];
 }
 
+// web3.js 1.x reads version 1 messages but cannot serialize them, so get the bytes from the RPC.
+async function fetchV1MessageBytes(signature: TransactionSignature, url: string): Promise<Uint8Array> {
+    const response = await fetch(url, {
+        body: JSON.stringify({
+            id: 1,
+            jsonrpc: '2.0',
+            method: 'getTransaction',
+            params: [signature, { encoding: 'base64', maxSupportedTransactionVersion: 1 }],
+        }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+    });
+    const { error, result } = await response.json();
+    if (!result) {
+        throw new Error(error?.message ?? `No bytes for transaction ${signature}`);
+    }
+    return splitV1Transaction(Buffer.from(result.transaction[0], 'base64')).rawMessage;
+}
+
 async function fetchRawTransaction(dispatch: Dispatch, signature: TransactionSignature, cluster: Cluster, url: string) {
     let fetchStatus;
     try {
         const response = await new Connection(url).getTransaction(signature, {
-            maxSupportedTransactionVersion: 0,
+            maxSupportedTransactionVersion: 1,
         });
         fetchStatus = FetchStatus.Fetched;
 
@@ -63,6 +84,7 @@ async function fetchRawTransaction(dispatch: Dispatch, signature: TransactionSig
             data = {
                 raw: {
                     message,
+                    rawMessage: message.version === 1 ? await fetchV1MessageBytes(signature, url) : message.serialize(),
                     signatures,
                     transaction: TransactionMessage.decompile(message, decompileArgs),
                 },

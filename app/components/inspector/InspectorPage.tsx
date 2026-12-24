@@ -9,6 +9,7 @@ import { FetchStatus } from '@providers/cache';
 import { useFetchRawTransaction, useRawTransactionDetails } from '@providers/transactions/raw';
 import usePrevious from '@react-hook/previous';
 import { PACKET_DATA_SIZE, VersionedMessage } from '@solana/web3.js';
+import { MAX_V1_TRANSACTION_SIZE } from '@utils/transaction-v1';
 import { useClusterPath } from '@utils/url';
 import base58 from 'bs58';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -247,8 +248,8 @@ function PermalinkView({
         return <ErrorCard text="Transaction was not found" retry={reset} retryText="Reset" />;
     }
 
-    const { message, signatures } = transaction;
-    const tx = { message, rawMessage: message.serialize(), signatures };
+    const { message, rawMessage, signatures } = transaction;
+    const tx = { message, rawMessage, signatures };
 
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
 }
@@ -292,9 +293,11 @@ function OverviewCard({ message, raw, onClear }: { message: VersionedMessage; ra
     const feePayerValidator = createFeePayerValidator(fee);
 
     const size = React.useMemo(() => {
-        const sigBytes = 1 + 64 * message.header.numRequiredSignatures;
-        return sigBytes + raw.length;
+        // Version 1 has no signature count byte.
+        const countBytes = message.version === 1 ? 0 : 1;
+        return countBytes + 64 * message.header.numRequiredSignatures + raw.length;
     }, [message, raw]);
+    const maxSize = message.version === 1 ? MAX_V1_TRANSACTION_SIZE : PACKET_DATA_SIZE;
 
     return (
         <>
@@ -311,8 +314,8 @@ function OverviewCard({ message, raw, onClear }: { message: VersionedMessage; ra
                         <td className="text-lg-end">
                             <div className="d-flex align-items-end flex-column">
                                 {size} bytes
-                                <span className={size <= PACKET_DATA_SIZE ? 'text-muted' : 'text-warning'}>
-                                    Max transaction size is {PACKET_DATA_SIZE} bytes
+                                <span className={size <= maxSize ? 'text-muted' : 'text-warning'}>
+                                    Max transaction size is {maxSize} bytes
                                 </span>
                             </div>
                         </td>

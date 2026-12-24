@@ -72,7 +72,7 @@ export async function fetchBlock(dispatch: Dispatch, url: string, cluster: Clust
     try {
         const connection = new Connection(url, 'confirmed');
         const block = await connection.getBlock(slot, {
-            maxSupportedTransactionVersion: 0,
+            maxSupportedTransactionVersion: 1,
         });
         if (block === null) {
             data = {};

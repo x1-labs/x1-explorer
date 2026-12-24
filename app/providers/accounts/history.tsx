@@ -97,7 +97,7 @@ async function fetchParsedTransactions(url: string, transactionSignatures: strin
     while (transactionSignatures.length > 0) {
         const signatures = transactionSignatures.splice(0, MAX_TRANSACTION_BATCH_SIZE);
         const fetched = await connection.getParsedTransactions(signatures, {
-            maxSupportedTransactionVersion: 0,
+            maxSupportedTransactionVersion: 1,
         });
         fetched.forEach((transactionWithMeta: ParsedTransactionWithMeta | null, index: number) => {
             if (transactionWithMeta !== null) {

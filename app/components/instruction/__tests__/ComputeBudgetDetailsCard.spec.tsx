@@ -19,6 +19,11 @@ useSearchParams.mockReturnValue({
 });
 
 describe('ComputeBudgetDetailsCard', () => {
+    beforeAll(() => {
+        // ClusterProvider asks the RPC for cluster data. An answer after the test ends stops Jest.
+        global.fetch = jest.fn(() => new Promise<Response>(() => undefined));
+    });
+
     afterEach(() => {
         jest.clearAllMocks();
     });
