@@ -46,7 +46,7 @@ async function fetchDetails(dispatch: Dispatch, signature: TransactionSignature,
     try {
         transactionWithMeta = await new Connection(url).getParsedTransaction(signature, {
             commitment: 'confirmed',
-            maxSupportedTransactionVersion: 0,
+            maxSupportedTransactionVersion: 1,
         });
         fetchStatus = FetchStatus.Fetched;
     } catch (error) {

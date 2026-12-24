@@ -39,6 +39,17 @@ export function SimulatorCard({
         simulationError,
         simulationTokenBalanceRows,
     } = useSimulator(message);
+    if (message.version === 1) {
+        // web3.js 1.x cannot serialize a version 1 message, so it cannot send one to the simulator.
+        return (
+            <div className="card">
+                <div className="card-header">
+                    <h3 className="card-header-title">Transaction Simulation</h3>
+                </div>
+                <div className="card-body text-muted">Simulation is not available for version 1 transactions.</div>
+            </div>
+        );
+    }
     if (simulating) {
         return (
             <div className="card">
